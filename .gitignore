@@ -24,3 +24,11 @@ trivy-report.json
 
 # Ruff cache
 .ruff_cache/
+# Lab 4 Terraform local files
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/tfplan
+**/plan.txt
+**/crash.log

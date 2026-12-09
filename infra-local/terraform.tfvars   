@@ -1,0 +1,7 @@
+owner  = "ibrahim3alzoubi3-ux"
+prefix = "ai381-ibrahim"
+image     = "ghcr.io/<github-user>/<your-image-name>"
+image_tag = "<short-commit-sha>"
+# Windows only (PowerShell or Git Bash). Remove this line on Linux, macOS and WSL:
+
+
