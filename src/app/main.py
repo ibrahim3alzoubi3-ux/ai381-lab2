@@ -1,24 +1,70 @@
-"""Lab 1 FastAPI skeleton: serves the model you saved from the notebook.
+"""AI381 Lab 5 - Churn Prediction API with Prometheus metrics."""
 
-Run it by hand (this is Round 1 of the race):
-    uvicorn app.main:app --port 8000
-Then send predictions with curl (see sample_request.json).
-"""
+import time
+
 import joblib
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
-MODEL_PATH = "model.joblib"   # where the notebook saves the model (yes, hard-coded on purpose)
-FEATURES = ["tenure_months", "monthly_charges", "contract", "internet_service", "support_calls"]
+MODEL_PATH = "model.joblib"
+FEATURES = [
+    "tenure_months",
+    "monthly_charges",
+    "contract",
+    "internet_service",
+    "support_calls",
+]
+
 class Customer(BaseModel):
     tenure_months: int = Field(ge=0)
     monthly_charges: float = Field(ge=0)
     contract: str
     internet_service: str
     support_calls: int = Field(ge=0)
-app = FastAPI(title="AI381 Lab 1 churn API")
+
+
+app = FastAPI(title="AI381 Lab 5 Churn API")
 model = joblib.load(MODEL_PATH)
+
+REQUESTS = Counter(
+    "http_requests_total",
+    "Total HTTP requests",
+    ["path", "status"],
+)
+
+LATENCY = Histogram(
+    "http_request_duration_seconds",
+    "HTTP request latency",
+    ["path"],
+)
+
+PREDICTIONS = Histogram(
+    "churn_prediction_probability",
+    "Distribution of predicted churn probabilities",
+    buckets=(0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0),
+)
+
+
+@app.middleware("http")
+async def monitor_requests(request: Request, call_next):
+    if request.url.path != "/predict":
+        return await call_next(request)
+
+    start = time.perf_counter()
+    status = 500
+
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        REQUESTS.labels(path="/predict", status=str(status)).inc()
+        LATENCY.labels(path="/predict").observe(
+            time.perf_counter() - start
+        )
 
 
 @app.get("/health")
@@ -26,8 +72,19 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/metrics")
+def metrics():
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST,
+    )
+
+
 @app.post("/predict")
 def predict(customer: Customer):
     X = pd.DataFrame([customer.model_dump()])[FEATURES]
-    p = float(model.predict_proba(X)[0, 1])
-    return {"churn_probability": round(p, 3)}
+    probability = float(model.predict_proba(X)[0, 1])
+
+    PREDICTIONS.observe(probability)
+
+    return {"churn_probability": round(probability, 3)}
