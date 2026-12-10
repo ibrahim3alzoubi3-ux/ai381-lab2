@@ -6,8 +6,8 @@ import joblib
 import pandas as pd
 from fastapi import FastAPI, Request
 from fastapi.responses import Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
-from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
 MODEL_PATH = "model.joblib"
 FEATURES = [
