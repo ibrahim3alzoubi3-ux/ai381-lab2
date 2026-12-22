@@ -32,3 +32,10 @@ trivy-report.json
 **/tfplan
 **/plan.txt
 **/crash.log
+
+# Lab 6 local files
+llm/.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
