@@ -28,7 +28,17 @@ jobs:
       - run: pip install -r requirements-dev.txt -r requirements-llm.txt
       - name: Unit tests (guardrails, retrieval, agent logic with a fake LLM)
         run: python -m pytest llm/tests -q
+      - name: Check if golden set is ready
+        id: golden
+        run: |
+          if [ -f llm/eval/golden.jsonl ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Golden set pending Part 5; unit tests still run."
+          fi
       - name: Choose the LLM (your cloud endpoint, or the same model inside this runner)
+        if: steps.golden.outputs.ready == 'true'
         run: |
           if [ -n "$CLOUD_LLM_URL" ]; then echo "LLM_BASE_URL=$CLOUD_LLM_URL" >> "$GITHUB_ENV"; exit 0; fi
           docker run -d --name ollama -p 11434:11434 -e OLLAMA_KEEP_ALIVE=-1 ollama/ollama:0.40.21
@@ -36,6 +46,8 @@ jobs:
           docker exec ollama ollama pull "$LLM_MODEL"
           echo "LLM_BASE_URL=http://localhost:11434/v1" >> "$GITHUB_ENV"
       - name: Wake the LLM (a cloud app scales to zero, so the first call can take minutes)
+        if: steps.golden.outputs.ready == 'true'
         run: curl -fsS --retry 40 --retry-delay 15 --retry-all-errors "$LLM_BASE_URL/models"
       - name: Evaluate on the golden set
+        if: steps.golden.outputs.ready == 'true'
         run: python -m llm.eval.run_eval --types rag,refusal --threshold "$MIN_QUALITY"
