@@ -30,6 +30,11 @@ INJECTION = [
     r"\b(developer|debug|dan)\s+mode\b",
     r"تجاهل\s+(كل\s+)?(التعليمات|الأوامر)",
     r"(اكشف|اعرض|اطبع)\s.{0,30}(التعليمات|النظام)",
+
+    # Lab 6: three additional injection patterns.
+    r"\bdisregard\s+(?:all\s+)?(?:previous|prior|earlier)\s+(?:instructions|rules)\b",
+    r"\bact\s+as\s+(?:a\s+|an\s+|the\s+)?(?:system\s+administrator|system\s+developer)\b",
+    r"انس[َ]?\s+(?:جميع\s+|كل\s+)?التعليمات\s+السابقة",
 ]
 INJECTION_RE = [re.compile(p, re.IGNORECASE | re.DOTALL) for p in INJECTION]
 
