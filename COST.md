@@ -90,3 +90,26 @@ pricing region, and billing conditions.
 
 Microsoft Azure Pricing Calculator:
 https://azure.microsoft.com/en-us/pricing/calculator/
+
+## Lab 6 — LLM Serving Cost Comparison
+
+| Metric | Laptop GPU (Qwen3 4B) | Cloud-size CPU (Qwen2.5 3B) |
+|---|---:|---:|
+| Hardware | NVIDIA RTX 3050 4 GB | 2 vCPU, 4 GiB RAM |
+| TTFT median, concurrency 1 | 0.08 s | 0.28 s |
+| Throughput, concurrency 1 | 14.3 tokens/s | 4.3 tokens/s |
+| TTFT median, concurrency 4 | 10.76 s | 32.30 s |
+| Throughput, concurrency 4 | 15.0 tokens/s | 6.2 tokens/s |
+| Cost per 1M tokens, concurrency 1 | N/A | $13.90 |
+| Cost per 1M tokens, concurrency 4 | N/A | $9.73 |
+
+Cloud-size benchmark used a hypothetical Azure Container Apps
+running price of $0.216/hour. No Azure resources were billed.
+
+The GPU laptop had better response performance in this test.
+The CPU configuration produced higher latency, especially under
+concurrent requests. These results use different Qwen models.
+
+A hosted LLM API can be cheaper when traffic is low or irregular,
+because keeping a dedicated server running may be inefficient.
+Scale-to-zero can reduce idle costs but adds cold-start latency.
